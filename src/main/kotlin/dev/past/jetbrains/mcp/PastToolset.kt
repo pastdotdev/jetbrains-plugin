@@ -43,7 +43,7 @@ class PastToolset : McpToolset {
         if (!config.connected) mcpFail("past.dev is not connected. Set it up under Settings › Tools › past.dev.")
         if (!config.recall) mcpFail("Recall is turned off in ~/.past/config.json.")
         val page = when (val reply = withContext(Dispatchers.IO) { PastApi.recallPage(config, asked) }) {
-            is PastApi.Reply.Refused -> mcpFail("past.dev refused the recall: ${reply.status} ${reply.code}".trim())
+            is PastApi.Reply.Refused -> mcpFail(reply.outOfCredits("recall") ?: "past.dev refused the recall: ${reply.status} ${reply.code}".trim())
             PastApi.Reply.Unreachable -> mcpFail("past.dev did not answer. Try again in a moment.")
             is PastApi.Reply.Ok -> reply.body
         }

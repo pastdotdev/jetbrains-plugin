@@ -21,7 +21,7 @@ import java.time.Duration
  * [Reply] rather than throwing, so a slow or absent network never breaks the IDE.
  */
 object PastApi {
-    const val VERSION = "0.2.0"
+    const val VERSION = "0.2.1"
 
     private val client: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))

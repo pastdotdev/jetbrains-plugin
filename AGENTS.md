@@ -149,4 +149,5 @@ and set `sittingMinutes` to 5 in `~/.past/config.json`. Then, in an IDE with the
 7. Make the stand-in answer `/api/v1/recall` with `402` and
    `{"code":"out-of-credits","data":{"buyCreditsUrl":"https://…","startFlexUrl":"https://…"}}`. A
    search in the tool window, and `past_recall`, say past.dev is out of credits with both links. With
-   no address in `data`, they say where to go in words.
+   no address in `data`, they say where to go in words. Answer `/api/v1/ingest/batch` the same way and
+   press **Send now**: **Status** says sending is paused, with the links.

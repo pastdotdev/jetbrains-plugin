@@ -234,7 +234,7 @@ class JunieCapture(private val scope: CoroutineScope) {
                 val sent = JunieState.Record(whole, hashes, plan.minutes, clock, conversation.turns.size)
                 state.copy(sessions = state.sessions + (session.id to sent), lastError = null) to true
             }
-            is PastApi.Reply.Refused -> state.copy(lastError = JunieState.Failure(clock, reply.status.toString(), reply.code)) to false
+            is PastApi.Reply.Refused -> state.copy(lastError = JunieState.Failure(clock, reply.status.toString(), reply.code, reply.credits)) to false
             PastApi.Reply.Unreachable -> state.copy(lastError = JunieState.Failure(clock, "unreachable", "")) to false
         }
     }

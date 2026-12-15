@@ -117,7 +117,7 @@ class PastPanel(parent: Disposable) {
         }
         if (junie.history > 0) lines += "History    ${junie.history} session(s) from before capture began, sent with Send history…"
         junie.lastError?.let {
-            lines += "Last send  failed at ${TIME.format(Instant.ofEpochMilli(it.atMs))}: ${it.status} ${it.code}".trimEnd()
+            lines += "Last send  failed at ${TIME.format(Instant.ofEpochMilli(it.atMs))}: ${it.text()}"
         }
         if (config.deny.isNotEmpty()) lines += "Ignored    ${config.deny.joinToString(", ")}"
         return lines.joinToString("\n")

@@ -64,7 +64,7 @@ class PastPanel(parent: Disposable) {
             if (!config.connected) return@show NOT_CONNECTED
             val (memories, reply) = PastApi.recall(config, text, 8)
             when {
-                reply is PastApi.Reply.Refused -> "past.dev refused the search: ${reply.status} ${reply.code}".trim()
+                reply is PastApi.Reply.Refused -> reply.outOfCredits("recall") ?: "past.dev refused the search: ${reply.status} ${reply.code}".trim()
                 reply == PastApi.Reply.Unreachable -> "past.dev did not answer. Try again in a moment."
                 memories.isEmpty() -> "Nothing in past.dev matches that yet."
                 else -> memories.mapIndexed { index, memory ->

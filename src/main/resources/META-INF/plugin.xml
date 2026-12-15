@@ -18,6 +18,8 @@
     <ul>
       <li><code>past_recall</code> tells Junie to call it with a question of its own before it answers or starts
       work that an earlier decision of the project could bear on.</li>
+      <li>When past.dev is out of credits, <code>past_recall</code> and the tool window say so, with the links to
+      add credits or start Flex.</li>
     </ul>
     <p>0.2.0</p>
     <ul>

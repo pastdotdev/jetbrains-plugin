@@ -21,7 +21,7 @@ import java.time.Duration
  * [Reply] rather than throwing, so a slow or absent network never breaks the IDE.
  */
 object PastApi {
-    const val VERSION = "0.2.0"
+    const val VERSION = "0.2.1"
 
     private val client: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
@@ -35,9 +35,36 @@ object PastApi {
 
     sealed interface Reply {
         data class Ok(val body: JsonElement) : Reply
-        /** The API answered with an error; `code` is past.dev's own error code when the body names one. */
-        data class Refused(val status: Int, val code: String) : Reply
+        /**
+         * The API answered with an error; `code` is past.dev's own error code when the body names one, and
+         * `credits` the console pages a refusal for credits names.
+         */
+        data class Refused(val status: Int, val code: String, val credits: CreditLinks? = null) : Reply {
+            /** The sentence for a refusal for credits, with its links; null for any other refusal. */
+            fun outOfCredits(what: String): String? =
+                if (status == 402 && code == "out-of-credits") "past.dev is out of credits, so $what is paused. ${(credits ?: CreditLinks()).text()}"
+                else null
+        }
         data object Unreachable : Reply
+    }
+
+    /** The console pages a refusal for credits names: buying credits, and moving up to Flex. */
+    data class CreditLinks(val buy: String? = null, val flex: String? = null) {
+        fun text(): String = listOfNotNull(buy?.let { "Add credits: $it" }, flex?.let { "Start Flex: $it" })
+            .joinToString(" · ")
+            .ifEmpty { "Add credits in the past.dev console, or on Enterprise ask your account manager." }
+
+        companion object {
+            private val LINK = Regex("^https?://\\S+$")
+
+            /** Reads the refusal's `data`; an address that is not http or https is dropped. */
+            fun of(data: JsonObject?): CreditLinks? {
+                fun link(key: String) = (data?.get(key) as? JsonPrimitive)?.contentOrNull
+                    ?.takeIf { it.length <= 300 && LINK.matches(it) }
+                val links = CreditLinks(link("buyCreditsUrl"), link("startFlexUrl"))
+                return links.takeIf { it.buy != null || it.flex != null }
+            }
+        }
     }
 
     data class Memory(val at: String, val content: String)
@@ -94,7 +121,14 @@ object PastApi {
             val response = client.send(request, HttpResponse.BodyHandlers.ofString())
             val parsed = runCatching { Json.parseToJsonElement(response.body()) }.getOrDefault(JsonObject(emptyMap()))
             if (response.statusCode() in 200..299) Reply.Ok(parsed)
-            else Reply.Refused(response.statusCode(), ((parsed as? JsonObject)?.get("code") as? JsonPrimitive)?.contentOrNull.orEmpty())
+            else {
+                val refusal = parsed as? JsonObject
+                Reply.Refused(
+                    response.statusCode(),
+                    (refusal?.get("code") as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    CreditLinks.of(refusal?.get("data") as? JsonObject),
+                )
+            }
         } catch (_: Exception) {
             Reply.Unreachable
         }

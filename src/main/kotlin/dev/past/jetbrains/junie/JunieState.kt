@@ -2,6 +2,7 @@
 
 package dev.past.jetbrains.junie
 
+import dev.past.jetbrains.PastApi
 import dev.past.jetbrains.PastConfig
 import dev.past.jetbrains.PrivateFiles
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -39,7 +40,12 @@ object JunieState {
         fun toSent() = JunieTranscript.Sent(hash, sittings, sittingMinutes)
     }
 
-    data class Failure(val atMs: Long, val status: String, val code: String)
+    /** The last send that failed; `credits` the console pages a refusal for credits named. */
+    data class Failure(val atMs: Long, val status: String, val code: String, val credits: PastApi.CreditLinks? = null) {
+        /** What the Status says of it: the sentence and links for a refusal for credits, else the status and code. */
+        fun text(): String = PastApi.Reply.Refused(status.toIntOrNull() ?: 0, code, credits).outOfCredits("sending")
+            ?: "$status $code".trimEnd()
+    }
 
     /**
      * `sinceMs` is when capture first ran on this machine. Sessions last active before it are the
@@ -80,7 +86,7 @@ object JunieState {
             )
         }.toMap()
         val error = (root["lastError"] as? JsonObject)?.let {
-            Failure((it["atMs"] as? JsonPrimitive)?.longOrNull ?: 0, it.text("status"), it.text("code"))
+            Failure((it["atMs"] as? JsonPrimitive)?.longOrNull ?: 0, it.text("status"), it.text("code"), PastApi.CreditLinks.of(it))
         }
         val connections = (root["connections"] as? JsonArray).orEmpty().mapNotNull { value ->
             val span = value as? JsonObject ?: return@mapNotNull null
@@ -115,6 +121,8 @@ object JunieState {
                     put("atMs", error.atMs)
                     put("status", error.status)
                     put("code", error.code)
+                    error.credits?.buy?.let { put("buyCreditsUrl", it) }
+                    error.credits?.flex?.let { put("startFlexUrl", it) }
                 }
             }
         }

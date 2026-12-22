@@ -110,7 +110,7 @@ an agent calls past_recall             PastToolset → PastApi.recallPage → PO
 ## Building
 
 ```
-./gradlew test             # the Junie reader, sittings, the send plan and the recall page
+./gradlew test             # the Junie reader, sittings, the send plan, the recall page and the credit links
 ./gradlew buildPlugin      # build/distributions/past-jetbrains-<version>.zip
 ./gradlew verifyPlugin     # the Plugin Verifier: IDEA 2026.2 and 2026.2.3, PyCharm, WebStorm, Rider 2026.2.3
 ./gradlew signPlugin       # build/distributions/past-jetbrains-<version>-signed.zip, skipped without a certificate
@@ -146,3 +146,8 @@ and set `sittingMinutes` to 5 in `~/.past/config.json`. Then, in an IDE with the
 6. Ask Junie which past.dev tools it has: `past_recall` is listed, with the IDE's MCP server switch off.
    Ask it to use it: the stand-in receives `/api/v1/recall` with `limit` 100 and `maxTokens` 2000, and
    Junie reads the page under `=== past · recalled from memory ===`.
+7. Make the stand-in answer `/api/v1/recall` with `402` and
+   `{"code":"out-of-credits","data":{"buyCreditsUrl":"https://…","startFlexUrl":"https://…"}}`. A
+   search in the tool window, and `past_recall`, say past.dev is out of credits with both links. With
+   no address in `data`, they say where to go in words. Answer `/api/v1/ingest/batch` the same way and
+   press **Send now**: **Status** says sending is paused, with the links.
